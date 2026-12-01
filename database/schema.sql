@@ -104,6 +104,12 @@ CREATE TABLE AssetRequest (
     processed_at DATETIME NULL,
     processed_by INT NULL,
 
+    -- 승인 대기인 신청만 직원과 자산 종류 조합을 고유하게 유지한다.
+    pending_category_id INT GENERATED ALWAYS AS (
+        CASE WHEN status = 'PENDING' THEN category_id ELSE NULL END
+    ) VIRTUAL,
+    UNIQUE KEY uq_assetrequest_pending (employee_id, pending_category_id),
+
     CONSTRAINT fk_assetrequest_employee
         FOREIGN KEY (employee_id)
         REFERENCES Employee(employee_id),
