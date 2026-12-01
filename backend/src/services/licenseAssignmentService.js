@@ -51,6 +51,15 @@ async function createLicenseAssignment(requestId, licenseId) {
             throw httpError('승인된 신청만 배정할 수 있습니다.', 409);
         }
 
+        // 같은 직원에게 동일 소프트웨어가 여러 라이선스로 동시에 배정되지 않게 직렬화한다.
+        await connection.execute(
+            `SELECT software_id
+             FROM Software
+             WHERE software_id = ?
+             FOR UPDATE`,
+            [request.software_id]
+        );
+
         // 같은 라이선스에 대한 배정을 한 번에 하나씩 처리한다.
         const [[license]] = await connection.execute(
             `SELECT software_id, total_seats, expiration_date < CURRENT_DATE AS is_expired
@@ -79,6 +88,23 @@ async function createLicenseAssignment(requestId, licenseId) {
 
         if (existing) {
             throw httpError('이미 배정 이력이 있는 신청입니다.', 409);
+        }
+
+        const [[activeAssignment]] = await connection.execute(
+            `SELECT la.assignment_id
+             FROM LicenseAssignment la
+             JOIN License assigned_license
+               ON assigned_license.license_id = la.license_id
+             WHERE la.employee_id = ?
+               AND assigned_license.software_id = ?
+               AND la.returned_at IS NULL
+             LIMIT 1
+             FOR UPDATE`,
+            [request.employee_id, request.software_id]
+        );
+
+        if (activeAssignment) {
+            throw httpError('이미 같은 소프트웨어 라이선스가 배정되어 있습니다.', 409);
         }
 
         const [[usage]] = await connection.execute(

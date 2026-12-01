@@ -18,6 +18,12 @@ async function createAssetRequest(req, res) {
             success: true, request_id: result.request_id
         });
     } catch (error) {
+        if (error.code === 'ER_DUP_ENTRY' && error.sqlMessage?.includes('uq_assetrequest_pending')) {
+            return res.status(409).json({
+                success: false,
+                message: '이 자산 종류는 이미 승인 대기 중인 신청이 있습니다.'
+            });
+        }
         if (error.code === 'ER_NO_REFERENCED_ROW_2') {
             return res.status(400).json({ success: false, message: '직원 또는 카테고리를 찾을 수 없습니다.' });
         }
