@@ -8,6 +8,8 @@ CREATE DATABASE IF NOT EXISTS itams
     CHARACTER SET utf8mb4
     COLLATE utf8mb4_unicode_ci;
 
+
+
 USE itams;
 
 
@@ -20,6 +22,8 @@ CREATE TABLE Employee (
     employee_id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(50) NOT NULL,
     department VARCHAR(50) NOT NULL,
+
+
     role VARCHAR(20) NOT NULL,
 
     CONSTRAINT chk_employee_role
